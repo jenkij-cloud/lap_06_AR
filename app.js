@@ -32,43 +32,152 @@ let dogPowered = false;
 let itemTransformed = false;
 let battleWasActive = false;
 
-// --- Optional Web Audio Sci-Fi Sound Synthesizer ---
+// --- Web Audio Sci-Fi Sound Synthesizer (Auto-unlock on first tap) ---
 let audioCtx = null;
-let sfxEnabled = false;
+let noiseBuffer = null;
+let sfxEnabled = true;
+let audioUnlocked = false;
+let justUnlockedAt = 0;
+let lastBattlePulseMs = 0;
 
-function playSynthTone(startFreq, endFreq, duration, type = 'sawtooth', gainPeak = 0.08) {
+function updateSfxButton() {
+  if (!sfxToggle) return;
+  if (!sfxEnabled) {
+    sfxToggle.classList.remove('on');
+    sfxToggle.textContent = '🔇 เสียง: ปิด';
+  } else if (!audioUnlocked) {
+    sfxToggle.classList.add('on');
+    sfxToggle.textContent = '🔊 แตะจอเพื่อเปิดเสียง';
+  } else {
+    sfxToggle.classList.add('on');
+    sfxToggle.textContent = '🔊 เสียง: เปิด';
+  }
+}
+
+function ensureAudioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  audioUnlocked = audioCtx.state === 'running';
+  return audioCtx;
+}
+
+function playSynthTone(startFreq, endFreq, duration, type = 'sawtooth', gainPeak = 0.25, delay = 0) {
   if (!sfxEnabled) return;
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    if (!audioCtx) audioCtx = new Ctx();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctx = ensureAudioContext();
+    if (!ctx || ctx.state !== 'running') return;
 
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const start = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.frequency.setValueAtTime(startFreq, start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + duration);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(gainPeak, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
   } catch (_) {
     // Ignore audio errors on restricted devices
   }
 }
 
+function playNoiseBurst(duration = 0.22, filterFreq = 1800, gainPeak = 0.22) {
+  if (!sfxEnabled) return;
+  try {
+    const ctx = ensureAudioContext();
+    if (!ctx || ctx.state !== 'running') return;
+    if (!noiseBuffer) {
+      noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.4), ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(gainPeak, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+    src.stop(ctx.currentTime + duration + 0.02);
+  } catch (_) {}
+}
+
+function playTransformSfx() {
+  playSynthTone(150, 620, 0.42, 'sawtooth', 0.22, 0);
+  playSynthTone(225, 930, 0.42, 'triangle', 0.2, 0.05);
+  playSynthTone(440, 1320, 0.35, 'sine', 0.16, 0.12);
+  playNoiseBurst(0.28, 2200, 0.16);
+}
+
+function playPowerUpSfx() {
+  playSynthTone(523, 659, 0.14, 'triangle', 0.2, 0);
+  playSynthTone(659, 987, 0.16, 'triangle', 0.2, 0.1);
+  playSynthTone(987, 1318, 0.22, 'sine', 0.18, 0.2);
+}
+
+function playBattleStartSfx() {
+  playSynthTone(160, 48, 0.35, 'sawtooth', 0.28, 0);
+  playSynthTone(1400, 260, 0.28, 'square', 0.16, 0);
+  playNoiseBurst(0.3, 1600, 0.24);
+}
+
+function playBattlePulseSfx() {
+  playSynthTone(980, 260, 0.14, 'sawtooth', 0.13, 0);
+  playSynthTone(420, 740, 0.12, 'triangle', 0.1, 0.06);
+  playNoiseBurst(0.1, 2600, 0.1);
+}
+
+function unlockAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    const onUnlocked = () => {
+      const wasUnlocked = audioUnlocked;
+      audioUnlocked = audioCtx && audioCtx.state === 'running';
+      if (audioUnlocked && !wasUnlocked) justUnlockedAt = performance.now();
+      updateSfxButton();
+      if (audioUnlocked && !wasUnlocked && sfxEnabled) {
+        playSynthTone(440, 880, 0.14, 'triangle', 0.18);
+      }
+    };
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().then(onUnlocked).catch(() => {});
+    } else if (!audioUnlocked) {
+      onUnlocked();
+    }
+  } catch (_) {}
+}
+
+['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
+  window.addEventListener(evt, unlockAudio, { once: true, passive: true });
+});
+
 if (sfxToggle) {
-  sfxToggle.addEventListener('click', () => {
+  sfxToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!audioUnlocked || performance.now() - justUnlockedAt < 400) {
+      sfxEnabled = true;
+      unlockAudio();
+      updateSfxButton();
+      return;
+    }
     sfxEnabled = !sfxEnabled;
-    sfxToggle.classList.toggle('on', sfxEnabled);
-    sfxToggle.textContent = sfxEnabled ? '🔊 เสียงต่อสู้: เปิด' : '🔇 เปิดเสียงเอฟเฟ็กต์';
-    if (sfxEnabled) playSynthTone(320, 880, 0.18, 'triangle', 0.07);
+    updateSfxButton();
+    if (sfxEnabled) playSynthTone(360, 780, 0.16, 'triangle', 0.18);
   });
+  updateSfxButton();
 }
 
 // --- Core Lab 06 Rules ---
@@ -163,22 +272,26 @@ function render() {
   if (nextCatTransformed !== catTransformed) {
     catTransformed = nextCatTransformed;
     swapModels(catNormalModel, catGhostModel, catTransformed);
-    if (catTransformed) playSynthTone(180, 680, 0.35, 'sawtooth', 0.1);
+    if (catTransformed) playTransformSfx();
   }
 
   if (nextItemTransformed !== itemTransformed) {
     itemTransformed = nextItemTransformed;
     swapModels(itemNormalModel, itemTransformedModel, itemTransformed);
-    if (itemTransformed) playSynthTone(240, 920, 0.3, 'triangle', 0.09);
+    if (itemTransformed) playTransformSfx();
   }
 
   if (nextCatPowered !== catPowered || battleNow !== battleWasActive) {
+    const gainedCatPower = nextCatPowered && !catPowered;
     catPowered = nextCatPowered;
     applyMotionEffect(catMotion, powerRing, catPowered, catTransformed);
+    if (gainedCatPower && !catTransformed && !itemTransformed) playPowerUpSfx();
   }
   if (nextDogPowered !== dogPowered || battleNow !== battleWasActive) {
+    const gainedDogPower = nextDogPowered && !dogPowered;
     dogPowered = nextDogPowered;
     applyMotionEffect(dogMotion, dogPowerRing, dogPowered, state.dogSeen && state.catSeen);
+    if (gainedDogPower) playPowerUpSfx();
   }
   applyMotionEffect(itemMotion, null, false, itemTransformed);
 
@@ -187,7 +300,8 @@ function render() {
   if (itemBattleAura) itemBattleAura.setAttribute('visible', state.itemSeen && (itemTransformed || dogPowered));
 
   if (battleNow && !battleWasActive) {
-    playSynthTone(520, 140, 0.25, 'square', 0.06);
+    playBattleStartSfx();
+    lastBattlePulseMs = performance.now();
   }
   battleWasActive = battleNow;
 
@@ -384,6 +498,11 @@ function initBattleEffects() {
       const scale = (1 - cycle) * 1.35 * anchor.scale;
       s.mesh.scale.setScalar(Math.max(0.05 * anchor.scale, scale));
       s.mesh.material.opacity = 1 - cycle;
+    }
+
+    if (battleWasActive && sfxEnabled && audioUnlocked && nowMs - lastBattlePulseMs > 1250) {
+      lastBattlePulseMs = nowMs;
+      playBattlePulseSfx();
     }
 
     requestAnimationFrame(tickFX);
