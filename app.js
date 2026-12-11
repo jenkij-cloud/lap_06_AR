@@ -36,7 +36,7 @@ function shouldPowerDog() {
 }
 
 function shouldTransformItem() {
-  return state.itemSeen && (state.catSeen || state.dogSeen);
+  return state.itemSeen && state.catSeen;
 }
 
 /**
@@ -70,7 +70,6 @@ function formatStatusMessage(nextCatPowered, nextDogPowered, nextCatTransformed,
   if (nextCatTransformed) return 'แมวเห็นหมา · แปลงร่างเป็น Ghost Rider แล้ว!';
   if (nextCatPowered && nextDogPowered) return 'ทั้งแมวและหมาได้พลัง · ปลาแปลงร่างแล้ว!';
   if (nextCatPowered && nextItemTransformed) return 'แมวได้พลัง และปลาแปลงร่างแล้ว!';
-  if (nextDogPowered && nextItemTransformed) return 'หมาได้พลัง และปลาแปลงร่างแล้ว!';
   if (nextCatPowered) return 'แมวได้พลังแล้ว!';
   if (nextDogPowered) return 'หมาได้พลังแล้ว!';
   if (state.catSeen) return 'แมวรอไอเท็มหรือหมา · ขยับการ์ดเข้ากล้อง';
