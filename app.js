@@ -3,6 +3,8 @@ const catTarget = document.querySelector('#cat-target');
 const dogTarget = document.querySelector('#dog-target');
 const itemTarget = document.querySelector('#item-target');
 const catMotion = document.querySelector('#cat-motion');
+const catNormalModel = document.querySelector('#cat-normal-model');
+const catGhostModel = document.querySelector('#cat-ghost-model-entity');
 const dogMotion = document.querySelector('#dog-motion');
 const powerRing = document.querySelector('#power-ring');
 const dogPowerRing = document.querySelector('#dog-power-ring');
@@ -15,10 +17,15 @@ const demoMode = new URLSearchParams(location.search).has('demo');
 // เก็บสถานะการ์ดแยกกัน ทำให้ส่องใบไหนก่อนก็ได้
 const state = { catSeen: false, dogSeen: false, itemSeen: false };
 let catPowered = false;
+let catTransformed = false;
 let dogPowered = false;
 
 function shouldPowerCat() {
   return state.catSeen && state.itemSeen;
+}
+
+function shouldTransformCat() {
+  return state.catSeen && state.dogSeen;
 }
 
 function shouldPowerDog() {
@@ -41,25 +48,35 @@ function applyPowerState(motionEl, ringEl, active) {
   }
 }
 
-function formatStatusMessage(nextCatPowered, nextDogPowered) {
+function formatStatusMessage(nextCatPowered, nextDogPowered, nextCatTransformed) {
+  if (nextCatTransformed && nextCatPowered && nextDogPowered) {
+    return 'แมวแปลงร่างเป็น Ghost Rider และทั้งคู่ได้พลังแล้ว!';
+  }
+  if (nextCatTransformed) return 'แมวเห็นหมา · แปลงร่างเป็น Ghost Rider แล้ว!';
   if (nextCatPowered && nextDogPowered) return 'ทั้งแมวและหมาได้พลังแล้ว!';
   if (nextCatPowered) return 'แมวได้พลังแล้ว!';
   if (nextDogPowered) return 'หมาได้พลังแล้ว!';
-  if (state.catSeen && state.dogSeen) return 'พบแมวและหมา · ขยับการ์ดไอเท็มเข้ากล้อง';
-  if (state.catSeen) return 'แมวรอไอเท็ม · ขยับการ์ดไอเท็มเข้ากล้อง';
-  if (state.dogSeen) return 'หมารอไอเท็ม · ขยับการ์ดไอเท็มเข้ากล้อง';
+  if (state.catSeen) return 'แมวรอไอเท็มหรือหมา · ขยับการ์ดเข้ากล้อง';
+  if (state.dogSeen) return 'หมารอไอเท็มหรือแมว · ขยับการ์ดเข้ากล้อง';
   if (state.itemSeen) return 'พบไอเท็ม · ขยับการ์ดแมวหรือการ์ดหมาเข้ากล้อง';
   return 'ส่องการ์ดแมว การ์ดหมา หรือการ์ดไอเท็ม';
 }
 
 function render() {
-  // หน้าเดโม (?demo) ใช้เงื่อนไขที่เตรียมไว้ URL ปกติเรียก shouldPowerCat() และ shouldPowerDog()
+  // หน้าเดโม (?demo) ใช้เงื่อนไขที่เตรียมไว้ URL ปกติเรียกฟังก์ชันเงื่อนไขที่กำหนด
   const nextCatPowered = demoMode ? state.catSeen && state.itemSeen : shouldPowerCat();
+  const nextCatTransformed = shouldTransformCat();
   const nextDogPowered = demoMode ? state.dogSeen && state.itemSeen : shouldPowerDog();
 
   catStatus.textContent = state.catSeen ? 'พบแล้ว' : 'ยังไม่พบ';
   dogStatus.textContent = state.dogSeen ? 'พบแล้ว' : 'ยังไม่พบ';
   itemStatus.textContent = state.itemSeen ? 'พบแล้ว' : 'ยังไม่พบ';
+
+  if (nextCatTransformed !== catTransformed) {
+    catTransformed = nextCatTransformed;
+    catNormalModel.setAttribute('visible', !catTransformed);
+    catGhostModel.setAttribute('visible', catTransformed);
+  }
 
   if (nextCatPowered !== catPowered) {
     catPowered = nextCatPowered;
@@ -70,8 +87,8 @@ function render() {
     applyPowerState(dogMotion, dogPowerRing, dogPowered);
   }
 
-  message.classList.toggle('powered', catPowered || dogPowered);
-  message.textContent = formatStatusMessage(catPowered, dogPowered);
+  message.classList.toggle('powered', catPowered || dogPowered || catTransformed);
+  message.textContent = formatStatusMessage(catPowered, dogPowered, catTransformed);
 }
 
 // key ระบุว่าจะอัปเดต catSeen, dogSeen หรือ itemSeen ตามการ์ดที่ส่งเข้ามา
