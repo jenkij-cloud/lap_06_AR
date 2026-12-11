@@ -34,7 +34,7 @@
     <a-assets>
       <a-asset-item id="cat-model" src="assets/cat.glb"></a-asset-item>
       <a-asset-item id="cat-ghost-model" src="assets/cat-ghost-rider.glb"></a-asset-item>
-      <a-asset-item id="item-normal-asset" src="assets/fish-normal.glb"></a-asset-item>
+      <a-asset-item id="item-normal-asset" src="assets/fish-normal.glb?v=2"></a-asset-item>
       <a-asset-item id="item-transformed-model" src="assets/fish-transformed.glb"></a-asset-item>
       <a-asset-item id="dog-model" src="assets/dog.glb"></a-asset-item>
     </a-assets>
@@ -62,11 +62,11 @@
       </a-entity>
     </a-entity>
 
-    <!-- targetIndex: 1 คือภาพที่สอง แสดงปลาคาร์ปปกติ และแปลงร่างเป็นปลาร่างแปลงเมื่อเห็นแมว
+    <!-- targetIndex: 1 คือภาพที่สอง แสดงปลาปกติ และแปลงร่างเป็นปลาร่างแปลงเมื่อเห็นแมว
          app.js ฟังเหตุการณ์ของการ์ดใบนี้ผ่าน id="item-target" -->
     <a-entity id="item-target" mindar-image-target="targetIndex: 1">
       <a-gltf-model id="item-normal-model" src="#item-normal-asset"
-                    position="0 0 0.28" rotation="0 35 0" scale="0.0024 0.0024 0.0024"></a-gltf-model>
+                    position="0 -0.3 0.25" scale="1.2 1.2 1.2"></a-gltf-model>
       <a-gltf-model id="item-transformed-entity" src="#item-transformed-model" visible="false"
                     position="0 0 0.28" scale="20 20 20"></a-gltf-model>
     </a-entity>
