@@ -30,10 +30,11 @@
   <a-scene mindar-image="imageTargetSrc: assets/targets.mind; maxTrack: 3"
            color-space="sRGB" renderer="colorManagement: true"
            vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-    <!-- เตรียมไฟล์โมเดล GLB ไว้ให้ a-gltf-model เรียกผ่าน src="#cat-model", "#cat-ghost-model" และ "#dog-model" -->
+    <!-- เตรียมไฟล์โมเดล GLB ไว้ให้ a-gltf-model เรียกผ่าน id -->
     <a-assets>
       <a-asset-item id="cat-model" src="assets/cat.glb"></a-asset-item>
       <a-asset-item id="cat-ghost-model" src="assets/cat-ghost-rider.glb"></a-asset-item>
+      <a-asset-item id="item-transformed-model" src="assets/fish-transformed.glb"></a-asset-item>
       <a-asset-item id="dog-model" src="assets/dog.glb"></a-asset-item>
     </a-assets>
     <!-- ปิด look-controls เพื่อให้มุมมอง AR อิงกล้องและการติดตามภาพ -->
@@ -60,11 +61,13 @@
       </a-entity>
     </a-entity>
 
-    <!-- targetIndex: 1 คือภาพที่สอง เพชรช่วยให้เห็นว่าระบบจับการ์ดปลาได้แล้ว
+    <!-- targetIndex: 1 คือภาพที่สอง เพชรช่วยให้เห็นว่าระบบจับการ์ดปลาได้แล้ว และแปลงร่างเป็นปลาเมื่อเห็นแมวหรือหมา
          app.js ฟังเหตุการณ์ของการ์ดใบนี้ผ่าน id="item-target" -->
     <a-entity id="item-target" mindar-image-target="targetIndex: 1">
-      <a-octahedron radius="0.12" position="0 0 0.12"
+      <a-octahedron id="item-normal-model" radius="0.12" position="0 0 0.12"
                     material="shader: flat; color: #ffb547"></a-octahedron>
+      <a-gltf-model id="item-transformed-entity" src="#item-transformed-model" visible="false"
+                    position="0 0 0.28" scale="20 20 20"></a-gltf-model>
     </a-entity>
 
     <!-- targetIndex: 2 คือภาพที่สาม การ์ดหมานักรบ พร้อมวงแหวนพลังสีฟ้า -->
@@ -78,6 +81,6 @@
     </a-entity>
   </a-scene>
   <!-- โหลดหลังประกาศองค์ประกอบทั้งหมด app.js จึงหา id ได้และเชื่อมเหตุการณ์กับเงื่อนไข -->
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

@@ -6,6 +6,8 @@ const catMotion = document.querySelector('#cat-motion');
 const catNormalModel = document.querySelector('#cat-normal-model');
 const catGhostModel = document.querySelector('#cat-ghost-model-entity');
 const dogMotion = document.querySelector('#dog-motion');
+const itemNormalModel = document.querySelector('#item-normal-model');
+const itemTransformedModel = document.querySelector('#item-transformed-entity');
 const powerRing = document.querySelector('#power-ring');
 const dogPowerRing = document.querySelector('#dog-power-ring');
 const catStatus = document.querySelector('#cat-status');
@@ -19,6 +21,7 @@ const state = { catSeen: false, dogSeen: false, itemSeen: false };
 let catPowered = false;
 let catTransformed = false;
 let dogPowered = false;
+let itemTransformed = false;
 
 function shouldPowerCat() {
   return state.catSeen && state.itemSeen;
@@ -30,6 +33,18 @@ function shouldTransformCat() {
 
 function shouldPowerDog() {
   return state.dogSeen && state.itemSeen;
+}
+
+function shouldTransformItem() {
+  return state.itemSeen && (state.catSeen || state.dogSeen);
+}
+
+/**
+ * Swap visibility between a normal entity and its transformed form.
+ */
+function swapModels(normalEl, transformedEl, transformed) {
+  normalEl.setAttribute('visible', !transformed);
+  transformedEl.setAttribute('visible', transformed);
 }
 
 /**
@@ -48,12 +63,14 @@ function applyPowerState(motionEl, ringEl, active) {
   }
 }
 
-function formatStatusMessage(nextCatPowered, nextDogPowered, nextCatTransformed) {
+function formatStatusMessage(nextCatPowered, nextDogPowered, nextCatTransformed, nextItemTransformed) {
   if (nextCatTransformed && nextCatPowered && nextDogPowered) {
-    return 'แมวแปลงร่างเป็น Ghost Rider และทั้งคู่ได้พลังแล้ว!';
+    return 'แมวเป็น Ghost Rider · ปลาแปลงร่าง และทั้งคู่ได้พลังแล้ว!';
   }
   if (nextCatTransformed) return 'แมวเห็นหมา · แปลงร่างเป็น Ghost Rider แล้ว!';
-  if (nextCatPowered && nextDogPowered) return 'ทั้งแมวและหมาได้พลังแล้ว!';
+  if (nextCatPowered && nextDogPowered) return 'ทั้งแมวและหมาได้พลัง · ปลาแปลงร่างแล้ว!';
+  if (nextCatPowered && nextItemTransformed) return 'แมวได้พลัง และปลาแปลงร่างแล้ว!';
+  if (nextDogPowered && nextItemTransformed) return 'หมาได้พลัง และปลาแปลงร่างแล้ว!';
   if (nextCatPowered) return 'แมวได้พลังแล้ว!';
   if (nextDogPowered) return 'หมาได้พลังแล้ว!';
   if (state.catSeen) return 'แมวรอไอเท็มหรือหมา · ขยับการ์ดเข้ากล้อง';
@@ -67,6 +84,7 @@ function render() {
   const nextCatPowered = demoMode ? state.catSeen && state.itemSeen : shouldPowerCat();
   const nextCatTransformed = shouldTransformCat();
   const nextDogPowered = demoMode ? state.dogSeen && state.itemSeen : shouldPowerDog();
+  const nextItemTransformed = shouldTransformItem();
 
   catStatus.textContent = state.catSeen ? 'พบแล้ว' : 'ยังไม่พบ';
   dogStatus.textContent = state.dogSeen ? 'พบแล้ว' : 'ยังไม่พบ';
@@ -74,8 +92,11 @@ function render() {
 
   if (nextCatTransformed !== catTransformed) {
     catTransformed = nextCatTransformed;
-    catNormalModel.setAttribute('visible', !catTransformed);
-    catGhostModel.setAttribute('visible', catTransformed);
+    swapModels(catNormalModel, catGhostModel, catTransformed);
+  }
+  if (nextItemTransformed !== itemTransformed) {
+    itemTransformed = nextItemTransformed;
+    swapModels(itemNormalModel, itemTransformedModel, itemTransformed);
   }
 
   if (nextCatPowered !== catPowered) {
@@ -87,8 +108,8 @@ function render() {
     applyPowerState(dogMotion, dogPowerRing, dogPowered);
   }
 
-  message.classList.toggle('powered', catPowered || dogPowered || catTransformed);
-  message.textContent = formatStatusMessage(catPowered, dogPowered, catTransformed);
+  message.classList.toggle('powered', catPowered || dogPowered || catTransformed || itemTransformed);
+  message.textContent = formatStatusMessage(catPowered, dogPowered, catTransformed, itemTransformed);
 }
 
 // key ระบุว่าจะอัปเดต catSeen, dogSeen หรือ itemSeen ตามการ์ดที่ส่งเข้ามา
